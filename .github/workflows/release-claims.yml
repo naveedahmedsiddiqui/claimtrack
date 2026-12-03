@@ -1,0 +1,107 @@
+name: Release claims service
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/claimtrack-web/**'
+      - 'services/claims_api/**'
+      - 'packages/**'
+      - 'infra/claims/**'
+      - '.github/workflows/release-claims.yml'
+      - 'scripts/release-claims.sh'
+permissions:
+  contents: read
+concurrency:
+  group: release-claims
+  cancel-in-progress: false
+env:
+  PROJECT: ${{ vars.GCP_PROJECT_ID }}
+  REGION: ${{ vars.GCP_REGION }}
+  REGISTRY_REPO: ${{ vars.AR_REPO }}
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python3 scripts/test.py && python3 scripts/check.py
+
+  staging:
+    needs: verify
+    environment: staging
+    runs-on: ubuntu-latest
+    permissions: {contents: read, id-token: write}
+    outputs:
+      image: ${{ steps.image.outputs.ref }}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Build from the monorepo root
+        run: docker build -f infra/claims/Dockerfile -t claims-local .
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - id: image
+        name: Push and record immutable image reference
+        run: |
+          set -euo pipefail
+          host="$REGION-docker.pkg.dev"
+          gcloud auth configure-docker "$host" --quiet
+          image="$host/$PROJECT/$REGISTRY_REPO/claims-api"
+          docker tag claims-local "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          ref=$(docker image inspect "$image:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
+          [[ "$ref" == "$image@sha256:"* ]]
+          echo "ref=$ref" >> "$GITHUB_OUTPUT"
+      - id: smoke_auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          token_format: id_token
+          id_token_audience: ${{ vars.RUN_URL }}
+          id_token_include_email: true
+      - name: Verify staging candidate and switch traffic
+        env:
+          SERVICE: ${{ vars.RUN_SERVICE }}
+          IMAGE: ${{ steps.image.outputs.ref }}
+          SMOKE_TOKEN: ${{ steps.smoke_auth.outputs.id_token }}
+          RUN_URL: ${{ vars.RUN_URL }}
+        run: bash scripts/release-claims.sh
+
+  production:
+    needs: staging
+    environment: production
+    runs-on: ubuntu-latest
+    permissions: {contents: read, id-token: write}
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - uses: google-github-actions/setup-gcloud@v3
+      - id: smoke_auth
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.WIF_PROVIDER }}
+          service_account: ${{ vars.DEPLOY_SA }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+          token_format: id_token
+          id_token_audience: ${{ vars.RUN_URL }}
+          id_token_include_email: true
+      - name: Verify production candidate and switch traffic
+        env:
+          SERVICE: ${{ vars.RUN_SERVICE }}
+          IMAGE: ${{ needs.staging.outputs.image }}
+          SMOKE_TOKEN: ${{ steps.smoke_auth.outputs.id_token }}
+          RUN_URL: ${{ vars.RUN_URL }}
+        run: bash scripts/release-claims.sh

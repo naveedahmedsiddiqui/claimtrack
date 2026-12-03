@@ -1,0 +1,81 @@
+name: Verify and review ClaimTrack implementation
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions: {contents: read}
+jobs:
+  identify:
+    runs-on: ubuntu-latest
+    outputs: {change: '${{ steps.id.outputs.change }}'}
+    steps:
+      - id: id
+        env:
+          BRANCH: ${{ github.head_ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          if [[ "$HEAD_REPO" == "$GITHUB_REPOSITORY" && "$BRANCH" =~ ^automation/(CT-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)/build-[a-f0-9]{12}$ ]]; then
+            echo "change=${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
+
+  checks:
+    needs: identify
+    if: needs.identify.outputs.change != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - name: Exercise PR merge result on a runner without Claude or publishing credentials
+        run: |
+          (python3 scripts/test.py && python3 scripts/check.py) > "$RUNNER_TEMP/checks.txt" 2>&1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: claimtrack-checks
+          path: ${{ runner.temp }}/checks.txt
+          if-no-files-found: error
+          overwrite: true
+
+  assess:
+    needs: [identify, checks]
+    if: always() && needs.identify.outputs.change != '' && !cancelled()
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Save candidate diff and restore the trusted working directory
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          git fetch --no-tags origin "refs/pull/$PR_NUM/head"
+          [[ "$(git rev-parse FETCH_HEAD)" == "$HEAD_SHA" ]]
+          mkdir -p .stage-evidence
+          git diff --no-ext-diff --no-textconv "HEAD...$HEAD_SHA" > .stage-evidence/change.diff
+      - uses: actions/download-artifact@v4
+        with: {name: claimtrack-checks, path: .stage-evidence}
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - env: {VERSION: '${{ vars.CLAUDE_CODE_VERSION }}'}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          npm install --global "@anthropic-ai/claude-code@$VERSION"
+      - name: Independently verify evidence and review the diff
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CHANGE: ${{ needs.identify.outputs.change }}
+          CHECK_RESULT: ${{ needs.checks.result }}
+          EVIDENCE: .stage-evidence
+        run: |
+          echo "GitHub checks job result = $CHECK_RESULT" >> .stage-evidence/checks.txt
+          python3 automation/stage.py review "$CHANGE"
+          test "$CHECK_RESULT" = success

@@ -1,0 +1,16 @@
+**
+!packages/
+!packages/**
+!services/
+!services/claims_api/
+!services/claims_api/src/
+!services/claims_api/src/**
+!apps/
+!apps/claimtrack-web/
+!apps/claimtrack-web/src/
+!apps/claimtrack-web/src/**
+!infra/
+!infra/claims/
+!infra/claims/cloud_entry.py
+**/__pycache__/
+**/*.pyc

@@ -5,3 +5,4 @@ __pycache__/
 work/
 artifacts/
 .claude/settings.local.json
+gha-creds-*.json
