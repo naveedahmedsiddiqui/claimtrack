@@ -1,0 +1,5 @@
+# Example only: replace with real users/teams that have repository write access.
+# * @your-org/claimtrack-maintainers
+# /.claude/ @your-org/platform @your-org/security
+# /operations/security/ @your-org/security
+# /infra/ @your-org/platform

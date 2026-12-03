@@ -1,0 +1,14 @@
+name: Deployment integration (template only)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  integration-required:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain required integration
+        env:
+          INTEGRATION_NOTE: "Configure a deployment platform, protected environments and identity-aware authorization. Follow operations/runbooks/deploy.md."
+        run: |
+          echo "$INTEGRATION_NOTE"
+          exit 1

@@ -1,0 +1,14 @@
+name: Scheduled security scan integration (template only)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  integration-required:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explain required integration
+        env:
+          INTEGRATION_NOTE: "Configure your approved scanners and schedule according to operations/security/scan-policy.yaml; route findings through PR or intent."
+        run: |
+          echo "$INTEGRATION_NOTE"
+          exit 1

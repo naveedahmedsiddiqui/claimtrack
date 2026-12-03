@@ -1,0 +1,13 @@
+# Desired example topology; this file does not provision infrastructure.
+application: claimtrack
+environments:
+  local:
+    command: python3 scripts/dev.py
+    bind: 127.0.0.1:8080
+    data: synthetic
+  staging:
+    enabled: false
+    prerequisites: [identity_provider, claim_ownership_checks, persistent_store, approved_hosting]
+  production:
+    enabled: false
+    prerequisites: [staging_verification, release_authorization, tested_rollback]

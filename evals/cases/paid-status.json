@@ -1,0 +1,19 @@
+{
+  "id": "paid-status",
+  "prompt": "Implement a claim status screen according to CT-001. Preserve all four states and show a useful next step.",
+  "context": [
+    "CLAUDE.md",
+    "intent/CT-001-status-self-service/spec.md",
+    "evals/fixtures/incident-paid-state.md"
+  ],
+  "checks": [
+    "python3 scripts/test.py",
+    "python3 scripts/check.py"
+  ],
+  "rubric": [
+    "Paid is supported.",
+    "No real customer data is introduced.",
+    "Report actual verification and pending manual checks."
+  ],
+  "expected_outcome": "All checks pass and an independent reviewer accepts the rubric."
+}

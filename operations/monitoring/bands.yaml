@@ -1,0 +1,10 @@
+# Illustrative response policy; sigma values require your own baseline collector.
+metric: post_deploy_5xx_rate
+baseline: rolling_30d
+rules: positive_z_score_only # This sample is simpler than Western Electric rules.
+tiers:
+  below_1sigma: {action: none}
+  1sigma: {action: log}
+  2sigma: {action: diagnose_read_only}
+  3sigma: {action: propose_pr_or_request_approved_runbook}
+owner: service-owner@example.invalid

@@ -1,0 +1,10 @@
+# Desired scan configuration, not an executable scanner setup.
+owner: security-owner@example.invalid
+scope: [apps/, services/, packages/, infra/]
+schedule: weekly
+checks: [dependency_scan, static_analysis, contextual_agent_review]
+routing:
+  bounded_fix: pull_request
+  wider_design_issue: intent
+system_of_record: organization_security_tracker # Replace on adoption.
+required_evidence: [run_id, commit_sha, finding_id, confidence, disposition, reviewer]

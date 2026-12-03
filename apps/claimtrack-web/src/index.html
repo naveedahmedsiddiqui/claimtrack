@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimTrack — claim status</title>
+<style>
+body { font: 18px/1.6 system-ui; max-width: 42rem; margin: 4rem auto; padding: 0 1rem; color: #172d35; }
+input, button { font: inherit; padding: .5rem; max-width: 100%; box-sizing: border-box; }
+button { background: #164b5b; color: white; border: 2px solid #164b5b; border-radius: .3rem; }
+label { display: block; } output { display: block; margin-top: 1.5rem; }
+small { display: block; margin-top: 2rem; }
+</style>
+<main>
+<h1>ClaimTrack</h1><p>Check the progress of your claim.</p>
+<form id="lookup">
+<label for="claim">Claim ID</label>
+<input id="claim" value="CLM-1001" pattern="CLM-[0-9]{4}" required aria-describedby="hint">
+<button id="submit">Check status</button>
+<p id="hint">Demo IDs: CLM-1001 through CLM-1004.</p>
+</form>
+<output id="result" aria-live="polite"></output>
+<small>Local demonstration. All records are synthetic.</small>
+</main>
+<script>
+const form = document.querySelector('#lookup');
+const result = document.querySelector('#result');
+const button = document.querySelector('#submit');
+form.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  result.textContent = 'Loading…';
+  button.disabled = true;
+  try {
+    const id = document.querySelector('#claim').value.trim();
+    const response = await fetch('/api/claims/' + encodeURIComponent(id));
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Unable to check this claim.');
+    const labels = {received: 'Received', in_review: 'In review', approved: 'Approved', paid: 'Paid'};
+    result.textContent = `Status: ${labels[data.status] || data.status}. Next step: ${data.next_step}`;
+  } catch (error) {
+    result.textContent = error.message || 'Unable to reach ClaimTrack. Please try again.';
+  } finally {
+    button.disabled = false;
+  }
+});
+</script>
+</html>

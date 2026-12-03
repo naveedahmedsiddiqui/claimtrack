@@ -1,0 +1,13 @@
+change_id: CT-001
+record_type: illustrative_sample
+source_of_truth: this_repository
+owner: product-owner@example.invalid
+intent: intent.md
+spec: spec.md
+plan: plan.md
+prompt: "Implement the accepted spec according to plan.md; show actual test results."
+policy_version: "Resolve to the git commit that produced a real run."
+approvals: [] # Actual approvals belong in PR/identity-backed review records.
+pr_url: null
+ci_run_url: null
+incident: ../../operations/incidents/INC-001/incident.md

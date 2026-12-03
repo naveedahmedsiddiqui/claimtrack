@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/claimtrack/claim-status",
+  "title": "ClaimStatus",
+  "type": "object",
+  "required": [
+    "id",
+    "status",
+    "next_step"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^CLM-[0-9]{4}$"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "received",
+        "in_review",
+        "approved",
+        "paid"
+      ]
+    },
+    "next_step": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}
