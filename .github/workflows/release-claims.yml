@@ -39,7 +39,9 @@ jobs:
       - uses: actions/checkout@v4
         with: {persist-credentials: false}
       - name: Build from the monorepo root
-        run: docker build -f infra/claims/Dockerfile -t claims-local .
+        # A single-platform manifest without attestations, so the pushed digest is
+        # the image Cloud Run runs (default buildx output is an index with provenance).
+        run: docker build --provenance=false -f infra/claims/Dockerfile -t claims-local .
       - uses: google-github-actions/auth@v3
         with:
           workload_identity_provider: ${{ vars.WIF_PROVIDER }}
@@ -55,8 +57,12 @@ jobs:
           image="$host/$PROJECT/$REGISTRY_REPO/claims-api"
           docker tag claims-local "$image:$GITHUB_SHA"
           docker push "$image:$GITHUB_SHA"
-          ref=$(docker image inspect "$image:$GITHUB_SHA" --format '{{index .RepoDigests 0}}')
-          [[ "$ref" == "$image@sha256:"* ]]
+          # Read the digest from the registry: local RepoDigests ordering is not
+          # reliable with the containerd image store on current runners.
+          digest=$(gcloud artifacts docker images describe "$image:$GITHUB_SHA" --format='value(image_summary.digest)')
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          ref="$image@$digest"
+          echo "Pushed image: $ref" >> "$GITHUB_STEP_SUMMARY"
           echo "ref=$ref" >> "$GITHUB_OUTPUT"
       - id: smoke_auth
         uses: google-github-actions/auth@v3
