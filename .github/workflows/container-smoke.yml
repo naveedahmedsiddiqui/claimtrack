@@ -1,0 +1,29 @@
+name: Container smoke
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'apps/claimtrack-web/**'
+      - 'services/claims_api/**'
+      - 'packages/**'
+      - 'infra/claims/**'
+      - '.github/workflows/container-smoke.yml'
+permissions: {contents: read}
+jobs:
+  container-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with: {persist-credentials: false}
+      - name: Build the release image from the monorepo root
+        run: docker build -f infra/claims/Dockerfile -t claimtrack:ci .
+      - name: Run the container and exercise the synthetic endpoint
+        run: |
+          set -euo pipefail
+          docker run -d --name claims -p 127.0.0.1:8080:8080 claimtrack:ci
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8080/ >/dev/null && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/api/claims/CLM-1001 | jq -e '.id == "CLM-1001" and .status == "received"'
+          code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/api/claims/CLM-9999)
+          test "$code" = 404
+          docker rm -f claims

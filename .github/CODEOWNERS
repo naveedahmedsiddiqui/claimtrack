@@ -1,5 +1,21 @@
-# Example only: replace with real users/teams that have repository write access.
-# * @your-org/claimtrack-maintainers
-# /.claude/ @your-org/platform @your-org/security
-# /operations/security/ @your-org/security
-# /infra/ @your-org/platform
+# Code owners for ClaimTrack. naveedahmedsiddiqui is currently the sole maintainer
+# and holds the product, engineering and platform roles. Replace with separate
+# users/teams (with write access) as reviewers join.
+
+# Default owner
+* @naveedahmedsiddiqui
+
+# Product owner: intent and specification records
+/intent/*/intent.md @naveedahmedsiddiqui
+/intent/*/spec.md @naveedahmedsiddiqui
+
+# Engineering lead: implementation plans
+/intent/*/plan.md @naveedahmedsiddiqui
+
+# Platform maintainers: workflows, agent configuration, automation and release path
+/.github/ @naveedahmedsiddiqui
+/.claude/ @naveedahmedsiddiqui
+/automation/ @naveedahmedsiddiqui
+/infra/ @naveedahmedsiddiqui
+/scripts/release-claims.sh @naveedahmedsiddiqui
+/operations/security/ @naveedahmedsiddiqui
