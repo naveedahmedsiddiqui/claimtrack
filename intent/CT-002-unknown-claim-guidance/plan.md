@@ -1,7 +1,7 @@
 # CT-002 implementation plan
 Source: intent/CT-002-unknown-claim-guidance/{intent,spec}.md
-Status: PROPOSED — not approved. Both source documents are drafts. Do not start steps 1–6
-until gate G0 is met. No approvals, test runs or manual checks are recorded in this file.
+Status: G0 met — decisions D0–D7 recorded below by the product owner (PR #6, 2026-12-04).
+Implementation may proceed once this plan is merged. No test runs or manual checks are recorded in this file.
 
 ## G0. Approval gate (blocks all implementation)
 | Decision | Needed before | Proposed default (spec) | Owner |
@@ -15,8 +15,25 @@ until gate G0 is met. No approvals, test runs or manual checks are recorded in t
 | D6 text check in container-smoke / release | Step 5 | Not added | Eng / release owner |
 | D7 who runs manual checks | Step 6 | Implementer, results recorded in PR | Engineering |
 
-The decisions should be recorded in the PR or spec by the owner. This plan does not record them.
-If a decision differs from the default, update this plan before writing code.
+### Recorded decisions
+Product owner @naveedahmedsiddiqui replied "Accept defaults" (2026-12-04, recorded in PR #6) to the
+proposed defaults below. Merging PR #3 (intent) and PR #4 (spec) were the owner's approvals; the
+"draft" status lines in intent.md and spec.md predate those merges.
+
+| # | Decision |
+|---|---|
+| D0 | Intent and spec approved (merged as PR #3 and PR #4). |
+| D1 | Message: `We couldn't find that claim. Check the claim ID and try again.` with an ASCII apostrophe (`'`). |
+| D2 | Remove demo IDs from the API message. Keep the index.html hint, labelled as demo-only. |
+| D3 | Module-level constant `UNKNOWN_CLAIM_MESSAGE` in services/claims_api/src/app.py. |
+| D4 | Tests assert the exact text (constant and literal string). |
+| D5 | No change to the UI fallback "Unable to check this claim." |
+| D6 | No text check added to container-smoke.yml or scripts/release-claims.sh. |
+| D7 | The implementer reports M1–M3 as pending. The product owner runs them on staging before approving production. |
+
+Pipeline note (not a product decision): the automated implementer can edit files but cannot run
+commands. Steps 0, 1 and 6 test runs happen in CI (the `checks` job on the build PR). The implementer
+must not claim any test result. It reports them as pending, to be confirmed by CI.
 
 ## Steps
 0. **Baseline.** On the unchanged tree, run `python3 scripts/test.py` and `python3 scripts/check.py`.
