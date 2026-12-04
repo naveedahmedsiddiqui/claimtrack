@@ -1,10 +1,3 @@
-The two CT-002 documents (`intent.md` and `spec.md`) are not accepted yet. Both say **"draft — proposed for product review. Not approved."** The spec also says *"Implementation must not start until the intent and this spec are approved by the product owner."* So I've written this as a **proposed** plan with an approval gate as step 0. There is also no `plan.md` in that folder yet.
-
-I only had read access, so I haven't saved a file. The Markdown below is meant for `intent/CT-002-unknown-claim-guidance/plan.md`. I didn't change any code or run any tests.
-
----
-
-```markdown
 # CT-002 implementation plan
 Source: intent/CT-002-unknown-claim-guidance/{intent,spec}.md
 Status: PROPOSED — not approved. Both source documents are drafts. Do not start steps 1–6
@@ -99,11 +92,3 @@ Record who ran each check, when, and with which browser or AT. If a check wasn't
 ## Out of scope (unchanged)
 Status code 404, the 400 message, the four states and their next steps, schema.json and
 packages/claims_contract, auth, real data, hosting, and the 0.0.0.0 bind.
-```
-
----
-
-Things to note:
-- **The step-1 test should fail on purpose.** The new unknown-ID assertions should fail against today's message. Recording that failure shows the test actually catches the change, which is what R7 asks for.
-- **I added two tests the spec doesn't list.** HEAD → 405 is in R6 but has no test today and no acceptance case. Checking the 400 message text is what the spec suggests for A5.
-- **Page behaviour can only be checked by hand.** No automated test can confirm the text appears in the live region or that a screen reader announces it, because the repo has no browser automation. Those checks stay pending until someone runs them.
