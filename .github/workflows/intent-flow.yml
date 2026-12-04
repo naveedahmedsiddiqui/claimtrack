@@ -2,9 +2,19 @@ name: Advance approved ClaimTrack artifacts
 on:
   push:
     branches: [main]
+  # Maintainer retry: re-run the next stage for one change from current main,
+  # e.g. after a failed generation. The stage follows the latest accepted document.
+  workflow_dispatch:
+    inputs:
+      change:
+        description: 'Change ID to retry, e.g. CT-002-unknown-claim-guidance'
+        required: true
+        type: string
 permissions: {contents: read}
 jobs:
   route:
+    # Retries only from protected main, never from another branch's workflow copy.
+    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       rows: ${{ steps.route.outputs.rows }}
@@ -12,8 +22,17 @@ jobs:
       - uses: actions/checkout@v4
         with: {fetch-depth: 0, persist-credentials: false}
       - id: route
-        env: {BEFORE: '${{ github.event.before }}', AFTER: '${{ github.sha }}'}
-        run: python3 automation/route.py "$BEFORE" "$AFTER"
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.sha }}
+          RETRY_CHANGE: ${{ inputs.change }}
+        run: |
+          if [[ "$EVENT" == workflow_dispatch ]]; then
+            python3 automation/route.py --retry "$RETRY_CHANGE"
+          else
+            python3 automation/route.py "$BEFORE" "$AFTER"
+          fi
 
   generate:
     needs: route

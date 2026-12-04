@@ -22,7 +22,12 @@ def main(stage,change):
     folder = Path('intent',change)
     context = f'Read CLAUDE.md and the accepted documents in {folder}. '
     if stage=='build':
-        ask('implementer',context+'Implement plan.md. Edit only apps/claimtrack-web, services/claims_api, packages/claims_contract or tests. Exclude Python package markers. Never edit the SDLC or delivery infrastructure.')
+        reply = ask('implementer',context+'Implement plan.md. Edit only apps/claimtrack-web, services/claims_api, packages/claims_contract or tests. Exclude Python package markers. Never edit the SDLC or delivery infrastructure.')
+        # Keep the implementer's own account in the job log and summary: if it makes no
+        # edits, the empty-patch failure that follows would otherwise have no explanation.
+        print(reply, flush=True)
+        if os.environ.get('GITHUB_STEP_SUMMARY'):
+            with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out: out.write('## implementer reply\n\n'+reply+'\n')
         return
     if stage in ('design','plan'):
         file = folder/('spec.md' if stage=='design' else 'plan.md')
