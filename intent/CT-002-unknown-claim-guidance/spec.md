@@ -1,10 +1,3 @@
-I couldn't create the file because I only have read access in this session. Below is the proposed spec. It is meant to go in `intent/CT-002-unknown-claim-guidance/spec.md`.
-
-I checked the research against `intent.md`, `templates/spec.md`, the CT-001 spec and `services/claims_api/src/app.py`, and they match. The intent is still a draft, so this spec is also a draft. Neither has been approved.
-
----
-
-```markdown
 # CT-002 requirements and design
 Source intent: intent/CT-002-unknown-claim-guidance/intent.md (Status: draft — not yet approved)
 Status: draft — proposed for product review. Not approved. Implementation must not start
@@ -126,10 +119,3 @@ All of these need a decision from the product owner (@naveedahmedsiddiqui) unles
 | D5 | Should the UI fallback "Unable to check this claim." also give guidance? | No change (out of scope) | Product owner |
 | D6 | Add a text check to container-smoke.yml / release-claims.sh? | Optional; status-code check is enough for release | Engineering / release owner |
 | D7 | Who runs and records manual checks A9 (manual.md, visual checklist) | Implementer, results recorded in the PR | Engineering |
-```
-
----
-
-Notes:
-- **Not run:** I haven't run `scripts/test.py`, `scripts/check.py` or the manual checks. A11 and A9 have no results yet.
-- **Needs approval first:** implementation should wait until D0 is settled and the product owner has decided D1 and D2. D2 also decides whether the web page (`index.html`) needs any change at all.
