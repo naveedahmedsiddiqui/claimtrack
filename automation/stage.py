@@ -27,11 +27,20 @@ def main(stage,change):
     if stage in ('design','plan'):
         file = folder/('spec.md' if stage=='design' else 'plan.md')
         if file.exists(): sys.exit('Destination already exists.')
+        # The reply is saved verbatim as the document, so request it as a schema
+        # field: free text lets conversational framing leak into the file.
+        doc_schema = {'type':'object','properties':{'document':{'type':'string','minLength':1}},'required':['document'],'additionalProperties':False}
+        deliver = (f' Put the complete document in the "document" field. It is saved verbatim as {file}, '
+                   'so it must start with its "# " title line, with no code fence, preamble or notes around it. '
+                   'Do not try to write files.')
         if stage=='design':
             findings = ask('researcher',context+'Trace affected code and constraints for this intent.')
-            text = ask('designer',context+'Write the proposed spec as Markdown. Research notes follow.\n'+findings)
+            doc = ask('designer',context+'Write the proposed spec as Markdown.'+deliver+' Research notes follow.\n'+findings,doc_schema)
         else:
-            text = ask('planner',context+'Write the proposed implementation plan as Markdown.')
+            doc = ask('planner',context+'Write the proposed implementation plan as Markdown.'+deliver,doc_schema)
+        text = doc.get('document','').strip()
+        if not text.startswith('# '):
+            sys.exit('Document does not start with a "# " title line; refusing to publish it.')
         file.write_text(text+'\n')
         return
     evidence = Path(os.environ['EVIDENCE'])
