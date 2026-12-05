@@ -10,6 +10,7 @@ from packages.claims_contract.status import STATUSES
 ROOT = Path(__file__).resolve().parents[3]
 WEB = ROOT / "apps/claimtrack-web/src"
 RECORDS = {f"CLM-{1001+i}": state for i, state in enumerate(STATUSES)}
+UNKNOWN_CLAIM_MESSAGE = "We couldn't find that claim. Check the claim ID and try again."
 
 def claim_status(claim_id):
     if not re.fullmatch(r"CLM-[0-9]{4}", claim_id):
@@ -40,7 +41,7 @@ class Handler(SimpleHTTPRequestHandler):
             except ValueError as error:
                 self.reply(400, {"error": str(error)})
             except KeyError:
-                self.reply(404, {"error": "Claim not found. Try CLM-1001 to CLM-1004."})
+                self.reply(404, {"error": UNKNOWN_CLAIM_MESSAGE})
         elif path in ("/", "/index.html"):
             self.path = "/index.html"
             super().do_GET()
