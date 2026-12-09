@@ -1,5 +1,5 @@
 """Run a named Claude profile in print mode; fail closed on incomplete responses."""
-import json, os, subprocess, sys
+import json, os, secrets, subprocess, sys
 from pathlib import Path
 
 def ask(role, prompt, schema=None):
@@ -18,6 +18,19 @@ def ask(role, prompt, schema=None):
         sys.exit('Empty response from '+role)
     return value
 
+def log_untrusted(title, text):
+    """Print model output to the job log without letting it run workflow commands.
+
+    Reports quote diff content, so a line such as '::add-mask::' or '::error::'
+    must not be interpreted. stop-commands disables that until the random token.
+    """
+    token = secrets.token_hex(16)
+    print(f'::group::{title}', flush=True)
+    print(f'::stop-commands::{token}', flush=True)
+    print(text, flush=True)
+    print(f'::{token}::', flush=True)
+    print('::endgroup::', flush=True)
+
 def main(stage,change):
     folder = Path('intent',change)
     context = f'Read CLAUDE.md and the accepted documents in {folder}. '
@@ -25,9 +38,9 @@ def main(stage,change):
         reply = ask('implementer',context+'Implement plan.md. Edit only apps/claimtrack-web, services/claims_api, packages/claims_contract or tests. Exclude Python package markers. Never edit the SDLC or delivery infrastructure.')
         # Keep the implementer's own account in the job log and summary: if it makes no
         # edits, the empty-patch failure that follows would otherwise have no explanation.
-        print(reply, flush=True)
+        log_untrusted('implementer reply', reply)
         if os.environ.get('GITHUB_STEP_SUMMARY'):
-            with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out: out.write('## implementer reply\n\n'+reply+'\n')
+            with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out: out.write('## implementer reply\n\n'+reply+'\n')
         return
     if stage in ('design','plan'):
         file = folder/('spec.md' if stage=='design' else 'plan.md')
@@ -57,9 +70,10 @@ def main(stage,change):
         if result.get('verdict') not in ('pass','fail') or not result.get('report'):
             sys.exit('Invalid verdict.')
         report=f"## {role} — {result['verdict']}\n\n{result['report']}\n"
-        with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as out: out.write(report)
+        log_untrusted(f"{role} report ({result['verdict']})", report)
+        with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out: out.write(report)
         context+='\nVerifier report:\n'+report
         failed |= result['verdict']=='fail'
-    if failed: sys.exit('Blocking findings. See the job summary.')
+    if failed: sys.exit('Blocking findings. See the reports above or the job summary.')
 if __name__=='__main__':
     main(*sys.argv[1:])
