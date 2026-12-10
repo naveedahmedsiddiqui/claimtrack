@@ -34,7 +34,12 @@ jobs:
             git fetch --no-tags origin "refs/pull/$PR_NUM/head"
             [[ "$(git rev-parse FETCH_HEAD)" == "$HEAD_SHA" ]]
           fi
-          python3 automation/classify.py "$BASE_SHA" "$HEAD_SHA" "$BRANCH" "$same_repo"
+          if [[ -f automation/classify.py ]]; then
+            python3 automation/classify.py "$BASE_SHA" "$HEAD_SHA" "$BRANCH" "$same_repo"
+          elif [[ "$same_repo" == true && "$BRANCH" =~ ^automation/(CT-[0-9]+-[a-z0-9]+(-[a-z0-9]+)*)/build-[a-f0-9]{12}$ ]]; then
+            # Base predates classify.py (only the PR that adds it): keep the earlier build-only rule.
+            printf 'change=%s\nkind=build\n' "${BASH_REMATCH[1]}" >> "$GITHUB_OUTPUT"
+          fi
 
   checks:
     needs: identify
