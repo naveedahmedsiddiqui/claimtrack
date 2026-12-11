@@ -115,7 +115,7 @@ jobs:
           DOC: ${{ needs.identify.outputs.doc }}
           CHECK_RESULT: ${{ needs.checks.result }}
           EVIDENCE: .stage-evidence
-          REPORTS: .agent-reports
+          REPORTS: ${{ runner.temp }}/agent-reports
         run: |
           if [[ "$KIND" == gate ]]; then
             python3 automation/stage.py gate "$CHANGE"
@@ -128,7 +128,7 @@ jobs:
         if: always()
         with:
           name: agent-reports
-          path: .agent-reports
+          path: ${{ runner.temp }}/agent-reports
           if-no-files-found: ignore
           overwrite: true
 
@@ -148,7 +148,10 @@ jobs:
       - uses: actions/download-artifact@v4
         id: reports
         continue-on-error: true
-        with: {name: agent-reports, path: .agent-reports}
+        with: {name: agent-reports, path: agent-reports}
+      - name: Note a run that produced no reports
+        if: steps.reports.outcome != 'success'
+        run: echo "::warning::No agent reports were uploaded, so no PR comments were posted. See the assess job."
       - name: Post each agent report as a PR comment
         if: steps.reports.outcome == 'success'
         env:
@@ -158,7 +161,7 @@ jobs:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           if [[ -f automation/comment.py ]]; then
-            python3 automation/comment.py .agent-reports
+            python3 automation/comment.py agent-reports
           else
             echo "Base branch predates comment.py; reports are in the run summary."
           fi
