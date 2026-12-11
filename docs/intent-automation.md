@@ -50,6 +50,8 @@ PR verification uses the GitHub merge result for tests and the trusted base-bran
 
 Stage-document PRs get the same treatment. automation/classify.py, run from the base branch, gives a same-repo PR the build review when it comes from a generated build branch. A same-repo PR that adds exactly one intent, spec or plan document gets the gate review. The gate reviews the PR's copy of that document against the upstream records already on main. Adding documents for two stages or changes in one PR fails assess. So does a PR that cannot be classified. A PR from a fork is never reviewed by a model. If a persona fails a document, fix the document in the same PR, or record the owner's ruling on the specific item in it. Either push reruns the check. The personas accept a recorded ruling only for the item it names.
 
+Each agent report is also posted as a PR comment, one comment per role. Later runs edit that role's comment instead of adding new ones. A separate comment job posts them with the only PR-write token in the workflow. It runs no model and no PR code. The model job keeps a read-only token. @-mentions in report text are neutralised so they notify nobody.
+
 ## References
 
 [Claude project subagents and preloaded skills](https://code.claude.com/docs/en/sub-agents) · [Claude CLI flags](https://code.claude.com/docs/en/cli-reference) · [GitHub workflow triggers and token behavior](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow).
