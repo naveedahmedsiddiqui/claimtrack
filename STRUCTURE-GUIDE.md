@@ -13,14 +13,8 @@ claimtrack-monorepo/
 │   │   ├── researcher.md
 │   │   ├── reviewer.md
 │   │   └── verifier.md
-│   ├── hooks/
-│   │   └── protect_paths.py
 │   ├── skills/
 │   │   ├── brand/
-│   │   │   └── SKILL.md
-│   │   ├── capture-intent/
-│   │   │   └── SKILL.md
-│   │   ├── compliance/
 │   │   │   └── SKILL.md
 │   │   ├── security/
 │   │   │   └── SKILL.md
@@ -106,9 +100,6 @@ claimtrack-monorepo/
 │   ├── e2e/
 │   │   ├── __init__.py
 │   │   └── test_http_smoke.py
-│   ├── guardrails/
-│   │   ├── __init__.py
-│   │   └── test_protect_paths.py
 │   ├── integration/
 │   │   ├── __init__.py
 │   │   └── test_http.py
@@ -129,11 +120,8 @@ claimtrack-monorepo/
 |---|---|---|
 | `.claude/` | Claude Code configuration shared with this repository. | `.claude/settings.json` |
 | `.claude/agents/` | Reusable helper-agent roles, not deployed services. | `.claude/agents/verifier.md` |
-| `.claude/hooks/` | Fast scripts run at selected tool boundaries. | `.claude/hooks/protect_paths.py` |
-| `.claude/skills/` | Task-specific organizational knowledge, not application code. | `.claude/skills/capture-intent/SKILL.md` |
+| `.claude/skills/` | ClaimTrack-specific knowledge, not application code. Shared skills come from the harness plugin. | `.claude/skills/brand/SKILL.md` |
 | `.claude/skills/brand/` | Packages the brand skill; SKILL.md defines its trigger and instructions. | `.claude/skills/brand/SKILL.md` |
-| `.claude/skills/capture-intent/` | Packages the capture-intent skill; SKILL.md defines its trigger and instructions. | `.claude/skills/capture-intent/SKILL.md` |
-| `.claude/skills/compliance/` | Packages the compliance skill; SKILL.md defines its trigger and instructions. | `.claude/skills/compliance/SKILL.md` |
 | `.claude/skills/security/` | Packages the security skill; SKILL.md defines its trigger and instructions. | `.claude/skills/security/SKILL.md` |
 | `.claude/skills/ux/` | Packages the ux skill; SKILL.md defines its trigger and instructions. | `.claude/skills/ux/SKILL.md` |
 | `.github/` | Hosting-platform automation and ownership rules. | `.github/workflows/validate.yml` |
@@ -179,11 +167,8 @@ Open any file in the tree to see its complete sample content.
 | [`.claude/agents/researcher.md`](.claude/agents/researcher.md) | Definition of a reusable scoped helper; no automatic invocation implied. | Explore the repository before planning a ClaimTrack change. |
 | [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md) | Definition of a reusable scoped helper; no automatic invocation implied. | Review a ClaimTrack change against policy and accepted artifacts. |
 | [`.claude/agents/verifier.md`](.claude/agents/verifier.md) | Definition of a reusable scoped helper; no automatic invocation implied. | Verify a completed ClaimTrack implementation. |
-| [`.claude/hooks/protect_paths.py`](.claude/hooks/protect_paths.py) | Example fast pre-edit guardrail; shell writes require separate controls. | Editing .env.local is blocked with exit code 2. |
-| [`.claude/settings.json`](.claude/settings.json) | Wires repository hooks into Claude Code sessions. | An Edit tool call runs protect_paths.py before the edit. |
+| [`.claude/settings.json`](.claude/settings.json) | Adds the dev-harness marketplace and enables the harness plugin, which supplies the shared skills, review agents and the secret-path hook. | An Edit tool call runs the plugin's protect_paths.py before the edit. |
 | [`.claude/skills/brand/SKILL.md`](.claude/skills/brand/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when changing ClaimTrack user-facing copy or visuals. |
-| [`.claude/skills/capture-intent/SKILL.md`](.claude/skills/capture-intent/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when capturing a new ClaimTrack feature or incident-derived change. |
-| [`.claude/skills/compliance/SKILL.md`](.claude/skills/compliance/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when writing a spec, reviewing a change, or preparing a release. |
 | [`.claude/skills/security/SKILL.md`](.claude/skills/security/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when modifying ClaimTrack endpoints, UI rendering, or data access. |
 | [`.claude/skills/ux/SKILL.md`](.claude/skills/ux/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when designing or implementing the claim-status screen. |
 | [`.github/CODEOWNERS`](.github/CODEOWNERS) | Proposed ownership boundaries; requires real teams and branch-protection rules. | Security owns security-policy changes once valid owners are configured. |
@@ -228,7 +213,6 @@ Open any file in the tree to see its complete sample content.
 | [`templates/plan.md`](templates/plan.md) | Reusable starting form; instantiate it under a change or incident ID. | Copy into a new record and replace placeholders before review. |
 | [`templates/spec.md`](templates/spec.md) | Reusable starting form; instantiate it under a change or incident ID. | Copy into a new record and replace placeholders before review. |
 | [`tests/e2e/test_http_smoke.py`](tests/e2e/test_http_smoke.py) | Home for full user-journey tests; current sample supplies HTTP smoke only. | A future browser E2E test would submit the form and assert visible Paid text. |
-| [`tests/guardrails/test_protect_paths.py`](tests/guardrails/test_protect_paths.py) | Tests for the sample tool-level guardrail. | A nested secrets/key path is blocked while app.py is allowed. |
 | [`tests/integration/test_http.py`](tests/integration/test_http.py) | Tests the real HTTP service across handler and domain boundaries. | CLM-9999 produces an HTTP 404 response. |
 | [`tests/visual/checklist.md`](tests/visual/checklist.md) | Shared visual acceptance guidance and location for future baseline setup. | At 375px the input and button must stay inside the viewport. |
 
@@ -260,7 +244,7 @@ Store configuration, curated lessons and durable links in git. Avoid duplicating
 
 `validate.yml` is an executable GitHub Actions example; only its underlying commands were run locally here. The other workflow files are manual-only, deliberately failing integration templates. They cannot quietly report success for an absent integration. No scanner, agent runner, scheduler, monitor, cloud environment or production release has been installed. The eval checks run ordinary application checks after an agent attempt; they do not generate or score that attempt themselves.
 
-`bands.yaml` and `detect.py` illustrate a simple one-sided sigma policy, not a complete statistical monitoring system. The detector does not read YAML. `.claude/hooks/protect_paths.py` protects the specified file tools only; it does not constrain shell commands or establish an enterprise security boundary.
+`bands.yaml` and `detect.py` illustrate a simple one-sided sigma policy, not a complete statistical monitoring system. The detector does not read YAML. The harness plugin's protect_paths.py hook protects the specified file tools only; it does not constrain shell commands or establish an enterprise security boundary.
 
 ## Relationship to the playbook
 

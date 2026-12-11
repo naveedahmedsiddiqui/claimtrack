@@ -15,7 +15,6 @@
 # Platform maintainers: workflows, agent configuration, automation and release path
 /.github/ @naveedahmedsiddiqui
 /.claude/ @naveedahmedsiddiqui
-/automation/ @naveedahmedsiddiqui
 /infra/ @naveedahmedsiddiqui
 /scripts/release-claims.sh @naveedahmedsiddiqui
 /operations/security/ @naveedahmedsiddiqui
