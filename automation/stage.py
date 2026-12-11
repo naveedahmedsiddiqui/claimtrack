@@ -80,13 +80,18 @@ def review(context, roles):
     """Run each reviewer in turn, publish its report, and fail if any verdict is fail."""
     schema = {'type':'object','properties':{'verdict':{'type':'string','enum':['pass','fail']},'report':{'type':'string','minLength':1}},'required':['verdict','report'],'additionalProperties':False}
     failed=[]
-    for role in roles:
+    # REPORTS: folder the workflow uploads for the separate job that posts PR comments.
+    # This job keeps a read-only token; only that later job can write to the PR.
+    reports = Path(os.environ['REPORTS']) if os.environ.get('REPORTS') else None
+    if reports: reports.mkdir(parents=True, exist_ok=True)
+    for index, role in enumerate(roles, 1):
         result=ask(role,context,schema)
         if result.get('verdict') not in ('pass','fail') or not result.get('report'):
             sys.exit('Invalid verdict.')
         report=f"## {role} — {result['verdict']}\n\n{result['report']}\n"
         log_untrusted(f"{role} report ({result['verdict']})", report)
         with open(os.environ['GITHUB_STEP_SUMMARY'],'a',encoding='utf-8') as out: out.write(report)
+        if reports: (reports/f'{index}-{role}.md').write_text(report, encoding='utf-8')
         context+=f'\n{role} report:\n'+report
         if result['verdict']=='fail': failed.append(role)
     if failed: sys.exit('Blocking findings from '+', '.join(failed)+'. See the reports above or the job summary.')

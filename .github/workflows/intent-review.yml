@@ -115,6 +115,7 @@ jobs:
           DOC: ${{ needs.identify.outputs.doc }}
           CHECK_RESULT: ${{ needs.checks.result }}
           EVIDENCE: .stage-evidence
+          REPORTS: .agent-reports
         run: |
           if [[ "$KIND" == gate ]]; then
             python3 automation/stage.py gate "$CHANGE"
@@ -122,4 +123,42 @@ jobs:
             echo "GitHub checks job result = $CHECK_RESULT" >> .stage-evidence/checks.txt
             python3 automation/stage.py review "$CHANGE"
             test "$CHECK_RESULT" = success
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-reports
+          path: .agent-reports
+          if-no-files-found: ignore
+          overwrite: true
+
+  # Posts each agent report as a PR comment, editing that role's earlier comment.
+  # Only this job can write to the PR. It runs no model and no PR code: the script
+  # comes from the base branch and the reports are data.
+  comment:
+    needs: [identify, assess]
+    if: always() && !cancelled() && needs.identify.outputs.change != '' && needs.identify.outputs.kind != 'invalid'
+    runs-on: ubuntu-latest
+    permissions: {contents: read, pull-requests: write}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        id: reports
+        continue-on-error: true
+        with: {name: agent-reports, path: .agent-reports}
+      - name: Post each agent report as a PR comment
+        if: steps.reports.outcome == 'success'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUM: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ -f automation/comment.py ]]; then
+            python3 automation/comment.py .agent-reports
+          else
+            echo "Base branch predates comment.py; reports are in the run summary."
           fi
