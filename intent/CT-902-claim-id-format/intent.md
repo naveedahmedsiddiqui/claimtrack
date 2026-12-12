@@ -1,4 +1,4 @@
-# CT-902: Say the claim ID format when the browser rejects an entry
+# CT-902: State the claim ID format in the hint under the field
 Owner: @naveedahmedsiddiqui (product owner)
 Status: draft, proposed for product review in the intent PR; not yet approved.
 
@@ -8,7 +8,7 @@ The claim ID field accepts only CLM- followed by four digits. When a customer su
 This can be reproduced on the current page by entering 1001 and pressing Check status. There is no usage data, because ClaimTrack is a synthetic demo.
 
 ## Desired outcome
-The browser's message also states the expected format in plain words, so the customer can correct the entry without help.
+The hint under the field states the expected format in plain words. It is always visible, so the customer can read it before typing and after the browser rejects an entry, and can correct the entry, which stays in the field.
 
 ## Affected users and systems
 - Customers using the claim-status page (apps/claimtrack-web).
@@ -16,11 +16,11 @@ The browser's message also states the expected format in plain words, so the cus
 
 ## Scope and exclusions
 In scope:
-- One short format description on the existing claim ID field, using the standard HTML title attribute that browsers add to their validation message.
-- The same description added to the visible hint under the field, so it doesn't depend on the title attribute for touch and screen-reader users.
-- A test that the served page contains both.
+- One short format description added to the existing visible hint: "CLM- followed by four digits".
+- A test that the served page contains it.
 
 Out of scope:
+- The browser's own validation message, which differs between browsers.
 - The accepted format, the claims API and its messages, the four claim states, page layout, and any new script or storage.
 
 ## Constraints
@@ -30,8 +30,8 @@ Out of scope:
 - Synthetic data only. No personal data is collected or stored.
 
 ## Success measures
-- Entering 1001 and pressing Check status shows a browser message that contains "CLM- followed by four digits". This is a manual check, done in one current desktop browser and one current mobile browser.
-- The visible hint contains the same words, and an automated test proves both are in the served page.
+- The visible hint contains "CLM- followed by four digits" and still lists the demo IDs. An automated test proves both are in the served page.
+- After 1001 is rejected, the hint is still visible and the entry is still in the field. This is a manual check in one desktop browser and one phone browser.
 - CLM-1001 to CLM-1004 and CLM-9999 behave exactly as before, shown by the existing tests.
 - python3 scripts/test.py and python3 scripts/check.py pass.
 
