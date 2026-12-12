@@ -9,16 +9,10 @@ Read `README.md` first. Every path below is relative to this sample's root. All 
 ```text
 claimtrack-monorepo/
 ├── .claude/
-│   ├── agents/
-│   │   ├── researcher.md
-│   │   ├── reviewer.md
-│   │   └── verifier.md
 │   ├── skills/
 │   │   ├── brand/
 │   │   │   └── SKILL.md
-│   │   ├── security/
-│   │   │   └── SKILL.md
-│   │   └── ux/
+│   │   └── security/
 │   │       └── SKILL.md
 │   └── settings.json
 ├── .github/
@@ -119,11 +113,9 @@ claimtrack-monorepo/
 | Directory | Purpose | Example use |
 |---|---|---|
 | `.claude/` | Claude Code configuration shared with this repository. | `.claude/settings.json` |
-| `.claude/agents/` | Reusable helper-agent roles, not deployed services. | `.claude/agents/verifier.md` |
 | `.claude/skills/` | ClaimTrack-specific knowledge, not application code. Shared skills come from the harness plugin. | `.claude/skills/brand/SKILL.md` |
 | `.claude/skills/brand/` | Packages the brand skill; SKILL.md defines its trigger and instructions. | `.claude/skills/brand/SKILL.md` |
 | `.claude/skills/security/` | Packages the security skill; SKILL.md defines its trigger and instructions. | `.claude/skills/security/SKILL.md` |
-| `.claude/skills/ux/` | Packages the ux skill; SKILL.md defines its trigger and instructions. | `.claude/skills/ux/SKILL.md` |
 | `.github/` | Hosting-platform automation and ownership rules. | `.github/workflows/validate.yml` |
 | `.github/workflows/` | CI job definitions; validate runs, other files are explicit integration templates. | `.github/workflows/validate.yml` |
 | `apps/` | User-facing application projects; only one application is supplied. | `apps/claimtrack-web/src/index.html` |
@@ -164,13 +156,9 @@ Open any file in the tree to see its complete sample content.
 
 | File | Purpose | Concrete example |
 |---|---|---|
-| [`.claude/agents/researcher.md`](.claude/agents/researcher.md) | Definition of a reusable scoped helper; no automatic invocation implied. | Explore the repository before planning a ClaimTrack change. |
-| [`.claude/agents/reviewer.md`](.claude/agents/reviewer.md) | Definition of a reusable scoped helper; no automatic invocation implied. | Review a ClaimTrack change against policy and accepted artifacts. |
-| [`.claude/agents/verifier.md`](.claude/agents/verifier.md) | Definition of a reusable scoped helper; no automatic invocation implied. | Verify a completed ClaimTrack implementation. |
-| [`.claude/settings.json`](.claude/settings.json) | Adds the dev-harness marketplace and enables the harness plugin, which supplies the shared skills, review agents and the secret-path hook. | An Edit tool call runs the plugin's protect_paths.py before the edit. |
+| [`.claude/settings.json`](.claude/settings.json) | Adds the dev-harness marketplace and enables the harness plugin, which supplies the shared skills, all the role agents and the secret-path hook. | An Edit tool call runs the plugin's protect_paths.py before the edit. |
 | [`.claude/skills/brand/SKILL.md`](.claude/skills/brand/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when changing ClaimTrack user-facing copy or visuals. |
 | [`.claude/skills/security/SKILL.md`](.claude/skills/security/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when modifying ClaimTrack endpoints, UI rendering, or data access. |
-| [`.claude/skills/ux/SKILL.md`](.claude/skills/ux/SKILL.md) | Reusable task-specific guidance; advisory until backed by checks. | Use when designing or implementing the claim-status screen. |
 | [`.github/CODEOWNERS`](.github/CODEOWNERS) | Proposed ownership boundaries; requires real teams and branch-protection rules. | Security owns security-policy changes once valid owners are configured. |
 | [`.github/workflows/agent-evals.yml`](.github/workflows/agent-evals.yml) | Deliberately fails if manually invoked until the named integration is implemented. | Provision an isolated agent runner and unsolved task seed; run each case and score the rubric. See evals/README.md. |
 | [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) | Deliberately fails if manually invoked until the named integration is implemented. | Configure a deployment platform, protected environments and identity-aware authorization. Follow operations/runbooks/deploy.md. |

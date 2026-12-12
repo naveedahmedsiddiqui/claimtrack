@@ -6,18 +6,18 @@ ClaimTrack uses the shared `harness` plugin from [naveedahmedsiddiqui/dev-harnes
 
 | In ClaimTrack | In the harness plugin |
 |---|---|
-| Agents researcher, designer, planner, implementer, verifier, reviewer in `.claude/agents/` | Agents harness:ethics-reviewer, harness:principal-reviewer |
-| Skills brand, ux, security in `.claude/skills/` | Skills harness:ethics, harness:product-need, harness:architecture, harness:data-performance, harness:delivery-operations, harness:compliance, harness:capture-intent |
+| Skills brand and security in `.claude/skills/`, holding only ClaimTrack details | All agents: researcher, designer, planner, implementer, verifier, reviewer, ethics-reviewer, principal-reviewer |
+| | Skills harness:ethics, harness:product-need, harness:architecture, harness:data-performance, harness:delivery-operations, harness:compliance, harness:ui-standards, harness:security-standards, harness:capture-intent |
 | `templates/`, `CLAUDE.md`, `REVIEW.md`, `scripts/test.py`, `scripts/check.py` | The secret-path hook for Write and Edit |
 | Calling workflows `intent-flow.yml` and `intent-review.yml`; `validate.yml`, `release-claims.yml`, `container-smoke.yml` | Scripts route, classify, scope, stage, comment and the two reusable workflows they run in |
 
-`.claude/settings.json` adds the dev-harness marketplace and enables `harness@dev-harness`. ClaimTrack agents preload harness skills by their `harness:` names. Start a new change with `/harness:capture-intent`; it still uses `templates/intent.md` from this repository.
+`.claude/settings.json` adds the dev-harness marketplace and enables `harness@dev-harness`. The harness agents load ClaimTrack's `brand` and `security` skills next to the shared ones, so both must stay and keep those names. Start a new change with `/harness:capture-intent`; it still uses `templates/intent.md` from this repository.
 
 ## Settings ClaimTrack passes
 
 - Change IDs: prefix `CT`, for example CT-002-unknown-claim-guidance.
 - Build scope: apps/claimtrack-web/, services/claims_api/, packages/claims_contract/ and tests/, with no `__init__.py` files. The implementer is told the same scope in words. Change both together in `intent-flow.yml`.
-- Tests for build PRs: `python3 scripts/test.py && python3 scripts/check.py`.
+- Tests for build PRs, also told to the reviewers: `python3 scripts/test.py && python3 scripts/check.py`.
 - Proposal commits: author ClaimTrack SDLC.
 - PR comment marker: `claimtrack-agent-report`, so earlier report comments are still edited.
 - Required checks on main: `validate` and `review / assess`.
