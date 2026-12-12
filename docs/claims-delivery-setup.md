@@ -14,7 +14,7 @@ Run from the repo root:
     python3 scripts/check.py
     python3 scripts/dev.py
 
-Open http://127.0.0.1:8080 and look up CLM-1001. Stop the server. To check agent setup, ask Claude to identify the two validation commands from CLAUDE.md, the security skill and the verifier's instructions. Check its answers against the files. Review .claude/settings.json and the harness plugin's hook (plugins/harness/hooks/ in dev-harness) before trusting the checkout. Test the narrow hook with a simulated Write payload for .env and verify exit 2. A named verifier under .claude/agents/ is a role invoked within Claude Code.
+Open http://127.0.0.1:8080 and look up CLM-1001. Stop the server. To check agent setup, ask Claude to identify the two validation commands from CLAUDE.md, the security skill and the harness:verifier agent's instructions. Check its answers against the files. Review .claude/settings.json and the harness plugin's hook (plugins/harness/hooks/ in dev-harness) before trusting the checkout. Test the narrow hook with a simulated Write payload for .env and verify exit 2. The harness:verifier agent is a role invoked within Claude Code.
 
 ## 2. Bootstrap GCP once as a platform administrator
 
