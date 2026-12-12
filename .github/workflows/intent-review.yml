@@ -8,10 +8,11 @@ jobs:
   # Shared harness workflow: identify, checks, assess and comment run there, with the
   # harness's own scripts, agents and skills. The required check is "review / assess".
   review:
-    uses: naveedahmedsiddiqui/dev-harness/.github/workflows/intent-review.yml@main
+    uses: naveedahmedsiddiqui/dev-harness/.github/workflows/intent-review.yml@feat/review-visibility
     permissions: {contents: read, pull-requests: write}
     with:
       change-prefix: CT
+      harness-ref: feat/review-visibility
       check-command: python3 scripts/test.py && python3 scripts/check.py
       comment-marker: claimtrack-agent-report
       claude-code-version: ${{ vars.CLAUDE_CODE_VERSION }}
