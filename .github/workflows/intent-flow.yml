@@ -12,108 +12,20 @@ on:
         type: string
 permissions: {contents: read}
 jobs:
-  route:
-    # Retries only from protected main, never from another branch's workflow copy.
-    if: github.event_name == 'push' || github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    outputs:
-      rows: ${{ steps.route.outputs.rows }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {fetch-depth: 0, persist-credentials: false}
-      - id: route
-        env:
-          EVENT: ${{ github.event_name }}
-          BEFORE: ${{ github.event.before }}
-          AFTER: ${{ github.sha }}
-          RETRY_CHANGE: ${{ inputs.change }}
-        run: |
-          if [[ "$EVENT" == workflow_dispatch ]]; then
-            python3 automation/route.py --retry "$RETRY_CHANGE"
-          else
-            python3 automation/route.py "$BEFORE" "$AFTER"
-          fi
-
-  generate:
-    needs: route
-    if: needs.route.outputs.rows != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.route.outputs.rows) }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
-        with: {node-version: '22'}
-      - name: Install the selected Claude Code release
-        env: {VERSION: '${{ vars.CLAUDE_CODE_VERSION }}'}
-        run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          npm install --global "@anthropic-ai/claude-code@$VERSION"
-      - name: Run the assigned profiles and export proposed edits
-        env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          STAGE: ${{ matrix.stage }}
-          CHANGE: ${{ matrix.change }}
-        run: |
-          python3 automation/stage.py "$STAGE" "$CHANGE"
-          git add -A
-          git diff --cached --binary --no-ext-diff > "$RUNNER_TEMP/proposal.patch"
-          test -s "$RUNNER_TEMP/proposal.patch"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: proposal-${{ matrix.change }}-${{ github.sha }}
-          path: ${{ runner.temp }}/proposal.patch
-          overwrite: true
-          retention-days: 7
-
-  publish:
-    environment: sdlc-publisher
-    needs: [route, generate]
-    if: needs.generate.result == 'success'
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.route.outputs.rows) }}
-    steps:
-      - uses: actions/checkout@v4
-        with: {persist-credentials: false}
-      - uses: actions/download-artifact@v4
-        with:
-          name: proposal-${{ matrix.change }}-${{ github.sha }}
-          path: ${{ runner.temp }}/proposal
-      - name: Check allowed files with the trusted main-branch validator
-        env: {STAGE: '${{ matrix.stage }}', CHANGE: '${{ matrix.change }}'}
-        run: |
-          git apply --cached "$RUNNER_TEMP/proposal/proposal.patch"
-          python3 automation/scope.py "$STAGE" "$CHANGE"
-      - uses: actions/create-github-app-token@v2
-        id: app
-        with:
-          app-id: ${{ vars.SDLC_APP_ID }}
-          private-key: ${{ secrets.SDLC_APP_PRIVATE_KEY }}
-          permission-contents: write
-          permission-pull-requests: write
-      - name: Publish a proposal for human review
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          STAGE: ${{ matrix.stage }}
-          CHANGE: ${{ matrix.change }}
-        run: |
-          set -euo pipefail
-          branch="automation/$CHANGE/$STAGE-${GITHUB_SHA:0:12}"
-          gh auth setup-git
-          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
-            # Resume after a successful push or reuse the original open/closed PR.
-            if [[ -n "$(gh pr list --head "$branch" --base main --state all --json number --jq '.[0].number // empty')" ]]; then
-              echo "Proposal already exists for this merge"; exit 0
-            fi
-          else
-            git -c user.name='ClaimTrack SDLC' -c user.email='sdlc@example.invalid' commit -m "$CHANGE: $STAGE proposal"
-            git push origin "HEAD:refs/heads/$branch"
-          fi
-          gh pr create --base main --head "$branch" --title "$CHANGE — $STAGE" --body "Source: $GITHUB_SHA. Approved artifacts: intent/$CHANGE/. Stage: $STAGE. Review the proposed changes and required checks."
+  # Shared harness workflow: route, generate and publish run there. ClaimTrack's
+  # build scope is set here; the harness validator and the implementer both use it.
+  advance:
+    uses: naveedahmedsiddiqui/dev-harness/.github/workflows/intent-flow.yml@main
+    with:
+      change-prefix: CT
+      retry-change: ${{ inputs.change }}
+      build-paths: apps/claimtrack-web/ services/claims_api/ packages/claims_contract/ tests/
+      build-excluded-suffixes: __init__.py
+      build-instructions: >-
+        Edit only apps/claimtrack-web, services/claims_api, packages/claims_contract or tests.
+        Exclude Python package markers. Never edit the SDLC or delivery infrastructure.
+      commit-name: ClaimTrack SDLC
+      claude-code-version: ${{ vars.CLAUDE_CODE_VERSION }}
+      app-id: ${{ vars.SDLC_APP_ID }}
+    # The publish job reads SDLC_APP_PRIVATE_KEY from the sdlc-publisher environment.
+    secrets: inherit
